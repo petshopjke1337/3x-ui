@@ -172,7 +172,21 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 сгенерированной секцией `proxies`. В файле можно задавать верхнеуровневые
 секции `dns`, `rule-providers`, `rules`, `proxy-groups` и другие. Группа без
 `proxies` и `use` автоматически получает имена всех сгенерированных прокси.
-Шаблон не может переопределить сгенерированную секцию `proxies`.
+Шаблон не может переопределить сгенерированную секцию `proxies`. Значение
+`DIRECT` в автоматические группы не добавляется; его нужно указывать явно
+только в тех группах, где требуется прямой выход. Например, стандартную группу
+`PROXY` можно переключить в режим балансировки:
+
+```yaml
+proxy-groups:
+  - name: PROXY
+    type: load-balance
+    strategy: consistent-hashing
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+```
+
+Пропущенное поле `proxies` будет заполнено актуальными узлами подписки.
 
 ```yaml
 services:

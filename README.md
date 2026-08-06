@@ -172,7 +172,20 @@ the file for every subscription request and merges it with the generated
 `proxies`. Top-level sections such as `dns`, `rule-providers`, `rules`, and
 `proxy-groups` may be defined in the file. A proxy group without `proxies` or
 `use` automatically receives all generated proxy names. The generated
-`proxies` section cannot be overridden by the template.
+`proxies` section cannot be overridden by the template. `DIRECT` is not added
+to automatic groups; add it explicitly only to groups where direct routing is
+desired. For example, the default `PROXY` group can be changed to load balancing:
+
+```yaml
+proxy-groups:
+  - name: PROXY
+    type: load-balance
+    strategy: consistent-hashing
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+```
+
+The omitted `proxies` field is populated with the current subscription nodes.
 
 ```yaml
 services:

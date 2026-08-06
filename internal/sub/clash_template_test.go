@@ -13,7 +13,7 @@ func TestMergeClashTemplateYAML(t *testing.T) {
 	base := map[string]any{
 		"proxies": generatedProxies,
 		"proxy-groups": []map[string]any{{
-			"name": "PROXY", "type": "select", "proxies": []string{"node-1", "DIRECT"},
+			"name": "PROXY", "type": "select", "proxies": []string{"node-1"},
 		}},
 		"rules": []string{"MATCH,PROXY"},
 	}
@@ -26,7 +26,8 @@ rule-providers:
     url: https://example.com/rules.txt
 proxy-groups:
   - name: AUTO
-    type: url-test
+    type: load-balance
+    strategy: consistent-hashing
   - name: MANUAL
     type: select
     proxies: [DIRECT]
@@ -37,7 +38,7 @@ proxies:
   - name: must-not-replace-generated
 `)
 
-	if err := mergeClashTemplateYAML(base, raw, []string{"node-1", "DIRECT"}); err != nil {
+	if err := mergeClashTemplateYAML(base, raw, []string{"node-1"}); err != nil {
 		t.Fatalf("mergeClashTemplateYAML: %v", err)
 	}
 	if !reflect.DeepEqual(base["proxies"], generatedProxies) {
@@ -56,7 +57,7 @@ proxies:
 		t.Fatalf("proxy-groups = %#v", base["proxy-groups"])
 	}
 	auto := groups[0].(map[string]any)
-	if !reflect.DeepEqual(auto["proxies"], []string{"node-1", "DIRECT"}) {
+	if auto["type"] != "load-balance" || !reflect.DeepEqual(auto["proxies"], []string{"node-1"}) {
 		t.Fatalf("AUTO proxies = %#v", auto["proxies"])
 	}
 	manual := groups[1].(map[string]any)
@@ -64,7 +65,7 @@ proxies:
 		t.Fatalf("MANUAL proxies = %#v", manual["proxies"])
 	}
 	proxy := groups[2].(map[string]any)
-	if proxy["name"] != "PROXY" || !reflect.DeepEqual(proxy["proxies"], []string{"node-1", "DIRECT"}) {
+	if proxy["name"] != "PROXY" || !reflect.DeepEqual(proxy["proxies"], []string{"node-1"}) {
 		t.Fatalf("generated PROXY group = %#v", proxy)
 	}
 }
