@@ -102,6 +102,9 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 			return "", "", err
 		}
 	}
+	if err := mergeClashTemplateFile(config, proxyNames); err != nil {
+		return "", "", err
+	}
 
 	finalYAML, err := marshalClashYAML(config)
 	if err != nil {

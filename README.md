@@ -149,6 +149,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 | `XUI_DB_TYPE` | Database backend: `sqlite` or `postgres` | `sqlite` |
 | `XUI_DB_DSN` | PostgreSQL connection string (when `XUI_DB_TYPE=postgres`) | — |
 | `XUI_DB_FOLDER` | Directory for the SQLite database file | `/etc/x-ui` |
+| `XUI_SUB_CLASH_TEMPLATE` | Path to a YAML file merged into every generated Clash/Mihomo subscription; the default file is optional and reloaded on every request | `<XUI_DB_FOLDER>/clash.yml` |
 | `XUI_DB_MAX_OPEN_CONNS` | Maximum open connections (PostgreSQL pool) | — |
 | `XUI_DB_MAX_IDLE_CONNS` | Maximum idle connections (PostgreSQL pool) | — |
 | `XUI_INIT_WEB_BASE_PATH` | The initial URI path for the web panel | `/` |
@@ -162,6 +163,23 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 | `XUI_TUNNEL_HEALTH_TIMEOUT` | Per-probe timeout | `10s` |
 | `XUI_TUNNEL_HEALTH_FAILURES` | Consecutive failures before a restart is triggered | `3` |
 | `XUI_TUNNEL_HEALTH_COOLDOWN` | Minimum delay between consecutive restarts | `5m` |
+
+### Full Clash/Mihomo subscriptions
+
+Place the static part of the client configuration in `/etc/x-ui/clash.yml`, or
+set `XUI_SUB_CLASH_TEMPLATE` to another bind-mounted path. The panel reloads
+the file for every subscription request and merges it with the generated
+`proxies`. Top-level sections such as `dns`, `rule-providers`, `rules`, and
+`proxy-groups` may be defined in the file. A proxy group without `proxies` or
+`use` automatically receives all generated proxy names. The generated
+`proxies` section cannot be overridden by the template.
+
+```yaml
+services:
+  3xui:
+    volumes:
+      - ./clash.yml:/etc/x-ui/clash.yml:ro
+```
 
 ## Supported Languages
 

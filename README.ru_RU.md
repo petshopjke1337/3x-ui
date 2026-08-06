@@ -149,6 +149,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 | `XUI_DB_TYPE` | Бэкенд базы данных: `sqlite` или `postgres` | `sqlite` |
 | `XUI_DB_DSN` | Строка подключения PostgreSQL (когда `XUI_DB_TYPE=postgres`) | — |
 | `XUI_DB_FOLDER` | Каталог для файла базы данных SQLite | `/etc/x-ui` |
+| `XUI_SUB_CLASH_TEMPLATE` | Путь к YAML-файлу, объединяемому с каждой Clash/Mihomo-подпиской; файл по умолчанию необязателен и перечитывается при каждом запросе | `<XUI_DB_FOLDER>/clash.yml` |
 | `XUI_DB_MAX_OPEN_CONNS` | Максимум открытых соединений (пул PostgreSQL) | — |
 | `XUI_DB_MAX_IDLE_CONNS` | Максимум простаивающих соединений (пул PostgreSQL) | — |
 | `XUI_INIT_WEB_BASE_PATH` | Начальный URI-путь для веб-панели | `/` |
@@ -162,6 +163,23 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 | `XUI_TUNNEL_HEALTH_TIMEOUT` | Таймаут на одну пробу | `10s` |
 | `XUI_TUNNEL_HEALTH_FAILURES` | Число последовательных сбоев до запуска перезапуска | `3` |
 | `XUI_TUNNEL_HEALTH_COOLDOWN` | Минимальная задержка между последовательными перезапусками | `5m` |
+
+### Полные Clash/Mihomo-подписки
+
+Поместите статическую часть клиентского конфига в `/etc/x-ui/clash.yml` или
+задайте другой bind-mounted путь через `XUI_SUB_CLASH_TEMPLATE`. Панель
+перечитывает файл при каждом запросе подписки и объединяет его со
+сгенерированной секцией `proxies`. В файле можно задавать верхнеуровневые
+секции `dns`, `rule-providers`, `rules`, `proxy-groups` и другие. Группа без
+`proxies` и `use` автоматически получает имена всех сгенерированных прокси.
+Шаблон не может переопределить сгенерированную секцию `proxies`.
+
+```yaml
+services:
+  3xui:
+    volumes:
+      - ./clash.yml:/etc/x-ui/clash.yml:ro
+```
 
 ## Поддерживаемые языки
 
