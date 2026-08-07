@@ -17,6 +17,8 @@ services:
       - NET_RAW
     volumes:
       - $PWD/db/:/etc/x-ui/
+      # Optional full Clash/Mihomo template; generated proxies are merged into it.
+      # - $PWD/clash.yml:/etc/x-ui/clash.yml:ro
       - $PWD/cert/:/root/cert/
       # Persists acme.sh state so certificate auto-renewal survives container
       # recreation (the entrypoint re-registers the renewal cron job from it).
@@ -35,6 +37,7 @@ services:
       # XUI_PPROF: "true"           # expose pprof on 127.0.0.1:6060 for profiling
       # XUI_INIT_WEB_BASE_PATH: "/"
       # XUI_PORT: "8080"
+      # XUI_SUB_CLASH_TEMPLATE: "/etc/x-ui/clash.yml"
       # To use PostgreSQL instead of the default SQLite, run:
       #   docker compose --profile postgres up -d
       # and uncomment the two lines below.

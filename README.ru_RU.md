@@ -149,6 +149,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 | `XUI_DB_TYPE` | Бэкенд базы данных: `sqlite` или `postgres` | `sqlite` |
 | `XUI_DB_DSN` | Строка подключения PostgreSQL (когда `XUI_DB_TYPE=postgres`) | — |
 | `XUI_DB_FOLDER` | Каталог для файла базы данных SQLite | `/etc/x-ui` |
+| `XUI_SUB_CLASH_TEMPLATE` | Путь к YAML-файлу, объединяемому с каждой Clash/Mihomo-подпиской; файл по умолчанию необязателен и перечитывается при каждом запросе | `<XUI_DB_FOLDER>/clash.yml` |
 | `XUI_DB_MAX_OPEN_CONNS` | Максимум открытых соединений (пул PostgreSQL) | — |
 | `XUI_DB_MAX_IDLE_CONNS` | Максимум простаивающих соединений (пул PostgreSQL) | — |
 | `XUI_INIT_WEB_BASE_PATH` | Начальный URI-путь для веб-панели | `/` |
@@ -162,6 +163,49 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 | `XUI_TUNNEL_HEALTH_TIMEOUT` | Таймаут на одну пробу | `10s` |
 | `XUI_TUNNEL_HEALTH_FAILURES` | Число последовательных сбоев до запуска перезапуска | `3` |
 | `XUI_TUNNEL_HEALTH_COOLDOWN` | Минимальная задержка между последовательными перезапусками | `5m` |
+
+### Полные Clash/Mihomo-подписки
+
+Поместите статическую часть клиентского конфига в `/etc/x-ui/clash.yml` или
+задайте другой bind-mounted путь через `XUI_SUB_CLASH_TEMPLATE`. Панель
+перечитывает файл при каждом запросе подписки и объединяет его со
+сгенерированной секцией `proxies`. В файле можно задавать верхнеуровневые
+секции `dns`, `rule-providers`, `rules`, `proxy-groups` и другие. Группа без
+`proxies` и `use` автоматически получает имена всех сгенерированных прокси.
+Шаблон не может переопределить сгенерированную секцию `proxies`. Значение
+`DIRECT` в автоматические группы не добавляется; его нужно указывать явно
+только в тех группах, где требуется прямой выход. Например, стандартную группу
+`PROXY` можно переключить в режим балансировки:
+
+```yaml
+proxy-groups:
+  - name: PROXY
+    type: load-balance
+    proxies:
+      - vless
+    strategy: consistent-hashing
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+  - name: OFFICE
+    type: select
+    proxies:
+      - office
+```
+
+Явно заданный список `proxies` сохраняется без изменений и может содержать
+имена сгенерированных прокси или других групп. Если одновременно отсутствуют
+`proxies` и `use`, группа автоматически заполняется всеми актуальными узлами
+подписки.
+Из имён сгенерированных Clash-прокси исключаются данные клиента и переменные
+трафика. Поэтому inbound с remark `vless` при стандартном шаблоне всегда
+выдаётся как `name: vless`, независимо от пользователя подписки.
+
+```yaml
+services:
+  3xui:
+    volumes:
+      - ./clash.yml:/etc/x-ui/clash.yml:ro
+```
 
 ## Поддерживаемые языки
 

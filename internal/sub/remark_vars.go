@@ -537,6 +537,20 @@ var firstLinkOnlyBodyTokens = mergeTokenSets(usageInfoTokens, map[string]bool{
 	"USERNAME": true,
 })
 
+// clashNameRemoveTokens contains every value that can vary between clients or
+// over time. Clash proxy names are referenced by static proxy-groups, so they
+// must depend only on stable inbound/host/connection properties.
+var clashNameRemoveTokens = mergeTokenSets(usageInfoTokens, map[string]bool{
+	"EMAIL":        true,
+	"USERNAME":     true,
+	"ID":           true,
+	"SHORT_ID":     true,
+	"TELEGRAM_ID":  true,
+	"SUB_ID":       true,
+	"COMMENT":      true,
+	"CREATED_UNIX": true,
+})
+
 func mergeTokenSets(sets ...map[string]bool) map[string]bool {
 	out := make(map[string]bool)
 	for _, set := range sets {

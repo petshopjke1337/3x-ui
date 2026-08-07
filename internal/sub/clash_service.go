@@ -79,13 +79,12 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 	}
 	traffic, _ := subReq.AggregateTrafficByEmails(emails)
 
-	proxyNames := make([]string, 0, len(proxies)+1)
+	proxyNames := make([]string, 0, len(proxies))
 	for _, proxy := range proxies {
 		if name, ok := proxy["name"].(string); ok && name != "" {
 			proxyNames = append(proxyNames, name)
 		}
 	}
-	proxyNames = append(proxyNames, "DIRECT")
 
 	config := map[string]any{
 		"proxies": proxies,
@@ -101,6 +100,9 @@ func (s *SubClashService) GetClash(subId string, host string) (string, string, e
 		if err := mergeClashRulesYAML(config, s.clashRules); err != nil {
 			return "", "", err
 		}
+	}
+	if err := mergeClashTemplateFile(config, proxyNames); err != nil {
+		return "", "", err
 	}
 
 	finalYAML, err := marshalClashYAML(config)
@@ -164,7 +166,6 @@ func (s *SubClashService) getProxies(subReq *SubService, inbound *model.Inbound,
 		}}
 	}
 	delete(stream, "externalProxy")
-	network, _ := stream["network"].(string)
 
 	proxies := make([]map[string]any, 0, len(externalProxies))
 	for _, ep := range externalProxies {
@@ -172,9 +173,6 @@ func (s *SubClashService) getProxies(subReq *SubService, inbound *model.Inbound,
 		if !ok {
 			continue
 		}
-		// Expand the host's {{VAR}} remark template for this client (no-op for
-		// the synthetic/legacy entry) before it becomes the proxy name.
-		subReq.renderHostRemark(inbound, client, extPrxy, network)
 		workingInbound := *inbound
 		workingInbound.Listen, _ = extPrxy["dest"].(string)
 		if port, ok := extPrxy["port"].(float64); ok {
@@ -228,7 +226,7 @@ func (s *SubClashService) buildProxy(subReq *SubService, inbound *model.Inbound,
 	network, _ := stream["network"].(string)
 
 	proxy := map[string]any{
-		"name":   subReq.endpointRemark(inbound, client.Email, ep, network),
+		"name":   subReq.clashEndpointRemark(inbound, ep, network),
 		"server": inbound.Listen,
 		"port":   inbound.Port,
 		"udp":    true,
@@ -302,7 +300,7 @@ func (s *SubClashService) buildHysteriaProxy(subReq *SubService, inbound *model.
 	}
 
 	proxy := map[string]any{
-		"name":   subReq.endpointRemark(inbound, client.Email, ep, "quic"),
+		"name":   subReq.clashEndpointRemark(inbound, ep, "quic"),
 		"type":   proxyType,
 		"server": inbound.Listen,
 		"port":   inbound.Port,
@@ -384,7 +382,7 @@ func (s *SubClashService) buildWireguardProxy(subReq *SubService, inbound *model
 	secretKey, _ := inboundSettings["secretKey"].(string)
 
 	proxy := map[string]any{
-		"name":        subReq.endpointRemark(inbound, client.Email, ep, ""),
+		"name":        subReq.clashEndpointRemark(inbound, ep, ""),
 		"type":        "wireguard",
 		"server":      inbound.Listen,
 		"port":        inbound.Port,

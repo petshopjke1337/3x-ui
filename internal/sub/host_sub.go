@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -263,6 +264,30 @@ func (s *SubService) endpointRemark(inbound *model.Inbound, email string, ep map
 		extra, _ = ep["remark"].(string)
 	}
 	return s.genRemark(inbound, email, extra, transport)
+}
+
+// clashEndpointRemark produces a stable proxy name for a generated Clash
+// configuration. Unlike share-link remarks it deliberately excludes every
+// client-specific and usage token, so static proxy-groups can safely refer to
+// an inbound by name across users and subscription refreshes.
+func (s *SubService) clashEndpointRemark(inbound *model.Inbound, ep map[string]any, transport string) string {
+	var hostRemark string
+	if ep != nil {
+		hostRemark, _ = ep["remark"].(string)
+	}
+	if s.remarkTemplate != "" {
+		tmpl := filterRemarkTemplate(translateUISingleBrackets(s.remarkTemplate), clashNameRemoveTokens)
+		ctx := remarkContext{
+			inbound:    inbound,
+			hostRemark: hostRemark,
+			transport:  transport,
+			security:   inboundSecurity(inbound),
+		}
+		if out := expandRemarkVars(tmpl, ctx); strings.TrimSpace(out) != "" {
+			return out
+		}
+	}
+	return fallbackRemark(inbound.Remark, hostRemark)
 }
 
 // applyEndpointHostPath overrides the transport host header / path for a host

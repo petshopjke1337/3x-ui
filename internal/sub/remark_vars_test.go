@@ -724,3 +724,42 @@ func TestIdentityOnAllLinks(t *testing.T) {
 		})
 	}
 }
+
+func TestClashEndpointRemarkExcludesClientIdentity(t *testing.T) {
+	inbound := &model.Inbound{Remark: "vless"}
+	tests := []struct {
+		name     string
+		template string
+		ep       map[string]any
+		want     string
+	}{
+		{
+			name:     "default template",
+			template: "{{INBOUND}}-{{EMAIL}}|📊{{TRAFFIC_LEFT}}|⏳{{DAYS_LEFT}}D",
+			want:     "vless",
+		},
+		{
+			name: "empty template fallback",
+			want: "vless",
+		},
+		{
+			name:     "stable host token remains",
+			template: "{{INBOUND}}-{{HOST}}-{{USERNAME}}",
+			ep:       map[string]any{"remark": "office"},
+			want:     "vless-office",
+		},
+		{
+			name:     "all client tokens removed",
+			template: "{{INBOUND}}-{{ID}}-{{SUB_ID}}-{{COMMENT}}",
+			want:     "vless",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &SubService{remarkTemplate: tt.template}
+			if got := s.clashEndpointRemark(inbound, tt.ep, "tcp"); got != tt.want {
+				t.Fatalf("clashEndpointRemark = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
