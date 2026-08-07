@@ -181,12 +181,21 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
 proxy-groups:
   - name: PROXY
     type: load-balance
+    proxies:
+      - vless
     strategy: consistent-hashing
     url: https://www.gstatic.com/generate_204
     interval: 300
+  - name: OFFICE
+    type: select
+    proxies:
+      - office
 ```
 
-Пропущенное поле `proxies` будет заполнено актуальными узлами подписки.
+Явно заданный список `proxies` сохраняется без изменений и может содержать
+имена сгенерированных прокси или других групп. Если одновременно отсутствуют
+`proxies` и `use`, группа автоматически заполняется всеми актуальными узлами
+подписки.
 
 ```yaml
 services:

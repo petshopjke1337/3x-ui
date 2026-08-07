@@ -95,10 +95,12 @@ func mergeTemplateProxyGroups(value any, proxyNames []string) ([]any, error) {
 		if name == "PROXY" {
 			hasProxyGroup = true
 		}
-		if _, hasProxies := group["proxies"]; !hasProxies {
-			if _, hasUse := group["use"]; !hasUse {
-				group["proxies"] = append([]string(nil), proxyNames...)
+		if manualProxies, hasProxies := group["proxies"]; hasProxies {
+			if err := validateTemplateProxyNames(manualProxies, i); err != nil {
+				return nil, err
 			}
+		} else if _, hasUse := group["use"]; !hasUse {
+			group["proxies"] = append([]string(nil), proxyNames...)
 		}
 		result = append(result, group)
 	}
@@ -111,4 +113,22 @@ func mergeTemplateProxyGroups(value any, proxyNames []string) ([]any, error) {
 		})
 	}
 	return result, nil
+}
+
+// validateTemplateProxyNames keeps an explicitly configured list untouched,
+// but rejects structures Mihomo cannot interpret as proxy or group names.
+// Names are not checked against the generated nodes here: a group may legally
+// reference another group declared later in the same template.
+func validateTemplateProxyNames(value any, groupIndex int) error {
+	proxies, ok := asAnySlice(value)
+	if !ok {
+		return fmt.Errorf("proxy-groups[%d].proxies must be a YAML sequence", groupIndex)
+	}
+	for i, proxy := range proxies {
+		name, ok := proxy.(string)
+		if !ok || strings.TrimSpace(name) == "" {
+			return fmt.Errorf("proxy-groups[%d].proxies[%d] must be a non-empty string", groupIndex, i)
+		}
+	}
+	return nil
 }

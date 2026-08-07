@@ -180,12 +180,20 @@ desired. For example, the default `PROXY` group can be changed to load balancing
 proxy-groups:
   - name: PROXY
     type: load-balance
+    proxies:
+      - vless
     strategy: consistent-hashing
     url: https://www.gstatic.com/generate_204
     interval: 300
+  - name: OFFICE
+    type: select
+    proxies:
+      - office
 ```
 
-The omitted `proxies` field is populated with the current subscription nodes.
+An explicit `proxies` list is kept exactly as configured and may contain
+generated proxy names or other group names. If `proxies` and `use` are both
+omitted, the group is populated with all current subscription nodes instead.
 
 ```yaml
 services:

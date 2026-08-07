@@ -70,6 +70,42 @@ proxies:
 	}
 }
 
+func TestTemplateKeepsManualProxyGroupMembers(t *testing.T) {
+	base := map[string]any{
+		"proxy-groups": []map[string]any{{
+			"name": "PROXY", "type": "select", "proxies": []string{"generated-vless", "generated-office"},
+		}},
+	}
+	raw := []byte(`
+proxy-groups:
+  - name: PROXY
+    type: load-balance
+    proxies:
+      - vless
+    strategy: consistent-hashing
+  - name: OFFICE
+    type: select
+    proxies:
+      - office
+`)
+
+	if err := mergeClashTemplateYAML(base, raw, []string{"generated-vless", "generated-office"}); err != nil {
+		t.Fatalf("mergeClashTemplateYAML: %v", err)
+	}
+	groups, ok := asAnySlice(base["proxy-groups"])
+	if !ok || len(groups) != 2 {
+		t.Fatalf("proxy-groups = %#v", base["proxy-groups"])
+	}
+	proxy := groups[0].(map[string]any)
+	if proxy["type"] != "load-balance" || !reflect.DeepEqual(proxy["proxies"], []any{"vless"}) {
+		t.Fatalf("PROXY group = %#v", proxy)
+	}
+	office := groups[1].(map[string]any)
+	if !reflect.DeepEqual(office["proxies"], []any{"office"}) {
+		t.Fatalf("OFFICE group = %#v", office)
+	}
+}
+
 func TestClashTemplateFileIsReloaded(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "mounted.yml")
 	t.Setenv(subClashTemplateEnv, path)
@@ -108,10 +144,13 @@ func TestExplicitClashTemplateMustExist(t *testing.T) {
 
 func TestClashTemplateRejectsInvalidStructures(t *testing.T) {
 	for name, raw := range map[string]string{
-		"rules mapping":      "rules: {one: two}\n",
-		"groups mapping":     "proxy-groups: {name: PROXY}\n",
-		"group scalar":       "proxy-groups: [invalid]\n",
-		"malformed document": "dns: [\n",
+		"rules mapping":         "rules: {one: two}\n",
+		"groups mapping":        "proxy-groups: {name: PROXY}\n",
+		"group scalar":          "proxy-groups: [invalid]\n",
+		"proxies scalar":        "proxy-groups: [{name: PROXY, proxies: vless}]\n",
+		"empty proxy name":      "proxy-groups: [{name: PROXY, proxies: ['']}]\n",
+		"non-string proxy name": "proxy-groups: [{name: PROXY, proxies: [42]}]\n",
+		"malformed document":    "dns: [\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := mergeClashTemplateYAML(map[string]any{}, []byte(raw), nil); err == nil {
