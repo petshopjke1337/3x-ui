@@ -174,9 +174,6 @@ func (s *SubClashService) getProxies(subReq *SubService, inbound *model.Inbound,
 		if !ok {
 			continue
 		}
-		// Expand the host's {{VAR}} remark template for this client (no-op for
-		// the synthetic/legacy entry) before it becomes the proxy name.
-		subReq.renderHostRemark(inbound, client, extPrxy, network)
 		workingInbound := *inbound
 		workingInbound.Listen, _ = extPrxy["dest"].(string)
 		if port, ok := extPrxy["port"].(float64); ok {
@@ -230,7 +227,7 @@ func (s *SubClashService) buildProxy(subReq *SubService, inbound *model.Inbound,
 	network, _ := stream["network"].(string)
 
 	proxy := map[string]any{
-		"name":   subReq.endpointRemark(inbound, client.Email, ep, network),
+		"name":   subReq.clashEndpointRemark(inbound, ep, network),
 		"server": inbound.Listen,
 		"port":   inbound.Port,
 		"udp":    true,
@@ -304,7 +301,7 @@ func (s *SubClashService) buildHysteriaProxy(subReq *SubService, inbound *model.
 	}
 
 	proxy := map[string]any{
-		"name":   subReq.endpointRemark(inbound, client.Email, ep, "quic"),
+		"name":   subReq.clashEndpointRemark(inbound, ep, "quic"),
 		"type":   proxyType,
 		"server": inbound.Listen,
 		"port":   inbound.Port,
@@ -386,7 +383,7 @@ func (s *SubClashService) buildWireguardProxy(subReq *SubService, inbound *model
 	secretKey, _ := inboundSettings["secretKey"].(string)
 
 	proxy := map[string]any{
-		"name":        subReq.endpointRemark(inbound, client.Email, ep, ""),
+		"name":        subReq.clashEndpointRemark(inbound, ep, ""),
 		"type":        "wireguard",
 		"server":      inbound.Listen,
 		"port":        inbound.Port,

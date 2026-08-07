@@ -194,6 +194,9 @@ proxy-groups:
 An explicit `proxies` list is kept exactly as configured and may contain
 generated proxy names or other group names. If `proxies` and `use` are both
 omitted, the group is populated with all current subscription nodes instead.
+Generated Clash proxy names exclude client identity and traffic variables. With
+the default remark template, an inbound whose remark is `vless` is therefore
+always emitted as `name: vless`, regardless of the subscribed user.
 
 ```yaml
 services:
